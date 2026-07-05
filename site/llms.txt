@@ -24,7 +24,7 @@ agterm is a native macOS terminal, built on libghostty (Ghostty's engine), for r
 
 ## Install
 
-- [Releases](https://github.com/umputun/agterm/releases): signed and notarized DMG downloads (Apple Silicon, macOS 14+)
+- [Releases](https://github.com/umputun/agterm/releases): signed and notarized DMG downloads (Universal — Apple Silicon and Intel, macOS 14+)
 - [Homebrew cask](https://github.com/umputun/homebrew-apps): `brew install --cask umputun/apps/agterm`
 
 ## Optional
