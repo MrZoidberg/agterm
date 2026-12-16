@@ -22,26 +22,26 @@ class WatchTest(unittest.TestCase):
             Path(d, 'tracked').write_text('original')
             git('add', 'tracked')
             git('commit', '-qm', 'initial')
-            self.assertIn('✓ clean local only', watch.status(d)[1])
+            self.assertIn('✓ local only', watch.status(d)[1])
             Path(d, 'new\nfile').write_text('new')
             self.assertIn('📄 1', watch.status(d)[1])
             git('checkout', '--detach', '-q')
             self.assertIn('detached 📄 1', watch.status(d)[1])
 
     def test_two_panes_deduplicate_and_show_distinct_roots(self):
-        with patch.object(watch, 'status', side_effect=lambda cwd: (cwd, cwd + ' ✓ clean')):
+        with patch.object(watch, 'status', side_effect=lambda cwd: (cwd, cwd + ' ✓')):
             line, options = watch.summaries({'cwd': '/a', 'split': True, 'splitCwd': '/a'})
-            self.assertEqual(line, '🌿 **/a** ^[✓ clean](color: "green")')
+            self.assertEqual(line, '🌿 **/a** ^[✓](color: "green")')
             self.assertEqual(options, ['--markdown'])
             line, options = watch.summaries({'cwd': '/a', 'split': True, 'splitCwd': '/b'})
-            self.assertEqual(line, 'L a: 🌿 **/a** ^[✓ clean](color: "green") | '
-                                   'R b: 🌿 **/b** ^[✓ clean](color: "green")')
+            self.assertEqual(line, 'L a: 🌿 **/a** ^[✓](color: "green") | '
+                                   'R b: 🌿 **/b** ^[✓](color: "green")')
 
     def test_icons_color_and_safe_names(self):
         self.assertEqual(watch.colorize('feat_test 📄 2 ↑1 local only'),
                          '🌱 **feat\\_test** ^[📄 2](color: "orange") '
                          '^[↑1](color: "blue") ^[local only](dim: true)')
-        self.assertTrue(watch.colorize('abc detached ✓ clean').startswith('📍 **abc**'))
+        self.assertTrue(watch.colorize('abc detached ✓').startswith('📍 **abc**'))
 
     def test_byte_limit(self):
         self.assertLessEqual(len(watch.clip('界' * 300).encode()), 512)

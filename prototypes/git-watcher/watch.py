@@ -39,7 +39,7 @@ def status(cwd):
     if detached:
         head = headers.get('branch.oid', '?')[:7] + ' detached'
     head = ''.join(c for c in head if c.isprintable())[:80]
-    line = f'{head} ' + (f'📄 {changed}' if changed else '✓ clean')
+    line = f'{head} ' + (f'📄 {changed}' if changed else '✓')
     if 'branch.ab' in headers:
         ahead, behind = headers['branch.ab'].split()
         if int(ahead):
@@ -60,7 +60,7 @@ def colorize(line):
     icon = '📍' if tail.startswith('detached ') else '🌱' if tail.endswith('local only') else '🌿'
     result = f'{icon} **{escape(head)}** '
     colors = {'✓': 'green', '📄': 'orange', '↑': 'blue', '↓': 'purple'}
-    for token in re.split(r'(✓ clean|📄 \d+|↑\d+|↓\d+|local only|detached)', tail):
+    for token in re.split(r'(✓|📄 \d+|↑\d+|↓\d+|local only|detached)', tail):
         if not token:
             continue
         if token[0] in colors:
