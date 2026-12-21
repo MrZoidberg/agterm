@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 
-def call(args, timeout=3):
+def call(args, timeout=10):
     return subprocess.run(args, check=True, capture_output=True, text=True, timeout=timeout).stdout
 
 
@@ -146,11 +146,21 @@ def main():
                         line, options = summaries(node)
                         if line:
                             # Expiry limits stale lines if the watcher stops unexpectedly.
-                            call(ctl + ['session', 'info', line, *options, '--hide-after', str(max(15, int(args.interval * 3))),
-                                        '--target', sid] + sock)
+                            try:
+                                call(ctl + ['session', 'info', line, *options, '--hide-after', str(max(15, int(args.interval * 3))),
+                                            '--target', sid] + sock)
+                            except (OSError, subprocess.SubprocessError) as exc:
+                                print(f'{sid}: session info update failed; skipping: {exc}', file=sys.stderr)
+                                owned.pop(sid, None)
+                                continue
                             owned[sid] = line
                         elif current and current == owned.get(sid):
-                            call(ctl + ['session', 'info', '--clear', '--target', sid] + sock)
+                            try:
+                                call(ctl + ['session', 'info', '--clear', '--target', sid] + sock)
+                            except (OSError, subprocess.SubprocessError) as exc:
+                                print(f'{sid}: session info clear failed; skipping: {exc}', file=sys.stderr)
+                                owned.pop(sid, None)
+                                continue
                             owned.pop(sid, None)
         except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
             print(f'watch: {exc}', file=sys.stderr)

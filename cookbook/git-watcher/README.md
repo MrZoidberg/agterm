@@ -8,6 +8,8 @@ Author: [@MrZoidberg](https://github.com/MrZoidberg)
 
 The watcher polls Git and displays branch and worktree status on each selected session’s sidebar line.
 
+Use the watcher for shell sessions and agent Git-info hooks for agent sessions. The watcher checks Git status in the last directory agterm reported for each pane, usually from shell integration. If an agent switches worktrees without reporting the change to the terminal, the watcher stays on the old checkout; hooks read the agent's own working directory. Use one info-line writer per session.
+
 ## Requirements
 
 - agterm 0.40.0 or later, which added `session info`.
@@ -43,4 +45,4 @@ The sidebar uses a styled Git status line: 🌿 marks a branch with an upstream,
 
 The watcher does not close sessions, change repositories, or modify agent configuration.
 
-The watcher skips any session that already has an info line it did not write. Disable other writers for sessions you want it to manage, including agent Git-info hooks. This check is not atomic: another writer can update between the tree read and the write. A restart does not reclaim a still-visible line until it expires. Duplicate-process locking covers identical target sets, not overlapping sets; run only one watcher for a given session. A Git read can take up to three seconds per command and worktree, so large or slow repositories and many sessions can delay updates. Polling uses no fetch and has no event-driven watcher or automatic startup yet.
+The watcher skips any session that already has an info line it did not write. This check is not atomic: another writer can update between the tree read and the write. A restart does not reclaim a still-visible line until it expires. Duplicate-process locking covers identical target sets, not overlapping sets; run only one watcher for a given session. Each agterm CLI call can take up to ten seconds, so large or slow repositories and many sessions can delay updates. Polling uses no fetch and has no event-driven watcher or automatic startup yet.
