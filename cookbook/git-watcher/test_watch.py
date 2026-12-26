@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 import importlib.util
+import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,6 +14,31 @@ spec.loader.exec_module(watch)
 
 
 class WatchTest(unittest.TestCase):
+    def test_failed_session_write_does_not_stop_other_sessions(self):
+        windows = {'result': {'windows': [{'id': 'window', 'open': True}]}}
+        tree = {'result': {'tree': {'workspaces': [{'sessions': [
+            {'id': 'gone', 'cwd': '/repo'}, {'id': 'remaining', 'cwd': '/repo'}
+        ]}]}}}
+        writes = []
+
+        def call(args):
+            if args[1:3] == ['window', 'list']:
+                return json.dumps(windows)
+            if args[1] == 'tree':
+                return json.dumps(tree)
+            sid = args[args.index('--target') + 1]
+            writes.append(sid)
+            if sid == 'GONE':
+                raise subprocess.CalledProcessError(1, args)
+            return ''
+
+        with patch.object(sys, 'argv', ['watch.py', '--all', '--once']), \
+                patch.object(watch, 'call', side_effect=call), \
+                patch.object(watch, 'summaries', return_value=('status', [])), \
+                patch('sys.stderr'):
+            watch.main()
+        self.assertEqual(writes, ['GONE', 'REMAINING'])
+
     def test_real_git_tracks_worktree_edits_and_detached_head(self):
         with tempfile.TemporaryDirectory() as d:
             def git(*args):
