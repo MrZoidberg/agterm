@@ -164,7 +164,6 @@ def main():
                             owned.pop(sid, None)
         except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
             print(f'watch: {exc}', file=sys.stderr)
-            return
         if args.once:
             return
         time.sleep(args.interval)

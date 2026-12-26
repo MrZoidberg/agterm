@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import mock_open, patch
 
 spec = importlib.util.spec_from_file_location('watch', Path(__file__).with_name('watch.py'))
 watch = importlib.util.module_from_spec(spec)
@@ -14,6 +14,18 @@ spec.loader.exec_module(watch)
 
 
 class WatchTest(unittest.TestCase):
+    def test_transient_tree_failure_is_retried(self):
+        windows = json.dumps({'result': {'windows': []}})
+        with patch.object(sys, 'argv', ['watch.py', '--all']), \
+                patch('builtins.open', mock_open()), \
+                patch.object(watch.fcntl, 'flock'), \
+                patch.object(watch, 'call', side_effect=[subprocess.TimeoutExpired('agtermctl', 10), windows]) as call, \
+                patch.object(watch.time, 'sleep', side_effect=[None, KeyboardInterrupt]), \
+                patch('sys.stderr'):
+            with self.assertRaises(KeyboardInterrupt):
+                watch.main()
+        self.assertEqual(call.call_count, 2)
+
     def test_failed_session_write_does_not_stop_other_sessions(self):
         windows = {'result': {'windows': [{'id': 'window', 'open': True}]}}
         tree = {'result': {'tree': {'workspaces': [{'sessions': [
@@ -33,6 +45,8 @@ class WatchTest(unittest.TestCase):
             return ''
 
         with patch.object(sys, 'argv', ['watch.py', '--all', '--once']), \
+                patch('builtins.open', mock_open()), \
+                patch.object(watch.fcntl, 'flock'), \
                 patch.object(watch, 'call', side_effect=call), \
                 patch.object(watch, 'summaries', return_value=('status', [])), \
                 patch('sys.stderr'):
